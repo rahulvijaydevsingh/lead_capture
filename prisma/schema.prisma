@@ -1,0 +1,130 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Material Types and Brands stored as strings
+model Material {
+  id                      String   @id @default(cuid())
+  name                    String
+  type                    String   // 'granite' | 'quartz' | 'quartzite' | 'onyx' | 'nano_slab' | 'composite_marble'
+  brand                   String   // 'AGL' | 'Paradigm' | 'Qroz' | 'Kalinga' | 'GLOBAL' | 'Imported'
+  
+  // Color properties
+  colorTone               String   // 'light' | 'dark' | 'medium'
+  primaryColors           String   // JSON array: ['white', 'gray', 'brown']
+  
+  // Visual properties
+  texture                 String   // 'plain' | 'textured' | 'veined'
+  pattern                 String   // 'Statuario', 'Calcutta', 'Plain', 'Speckled'
+  
+  // Specifications
+  thickness               String   // JSON array: [15, 18, 20] in mm
+  priceMin                Float
+  priceMax                Float
+  priceCurrency           String   @default("INR")
+  priceUnit               String   @default("per_sqft")
+  
+  // Technical specs
+  porosity                String   // 'low' | 'medium' | 'high'
+  hardness                Float    // Mohs scale 1-10
+  heatResistance          Float    // max temp in Celsius
+  stainResistant          Boolean  @default(false)
+  scratchResistant        Boolean  @default(false)
+  
+  // Suitability
+  suitableFor             String   // JSON array: ['kitchen', 'bathroom', 'outdoor', 'backsplash']
+  indoorOnly              Boolean  @default(true)
+  recommendedForLightBacksplash Boolean @default(false)
+  
+  // Availability
+  inStock                 Boolean  @default(true)
+  stockQuantity           Int      @default(0)
+  leadTime                Int      @default(0) // days
+  slabLength              Float    // in feet
+  slabWidth               Float    // in feet
+  
+  // Origin (for granite)
+  origin                  String?  // 'Rajasthan' | 'South India' | 'Italy' | 'Brazil' | 'Other'
+  
+  // Marketing
+  description             String
+  recommendedCombos       String   @default("[]") // JSON array of material IDs
+  imageUrl                String?
+  
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+}
+
+model Lead {
+  id                      String   @id @default(cuid())
+  
+  // Contact info
+  name                    String?
+  phone                   String?
+  email                   String?
+  
+  // Questionnaire responses (JSON)
+  questionnaireData       String   @default("{}") // JSON object with all responses
+  
+  // Progress tracking
+  currentStep             Int      @default(0) // Current step in questionnaire (0-16)
+  completionStatus        String   @default("partial") // 'partial' | 'completed'
+  lastActivityAt          DateTime @default(now()) // Track when user was last active
+  
+  // Lead scoring
+  moneyScore              Int      @default(0)
+  authorityScore          Int      @default(0)
+  needScore               Int      @default(0)
+  totalScore              Int      @default(0)
+  classification          String   @default("COLD") // 'HOT' | 'WARM' | 'COOL' | 'COLD'
+  buyerType               String   @default("exploring") // 'brand_conscious' | 'price_conscious' | 'quality_conscious' | 'design_conscious'
+  urgency                 String   @default("exploring") // 'immediate' | 'short_term' | 'medium_term' | 'exploring'
+  
+  // Recommendations
+  recommendedMaterials    String   @default("[]") // JSON array of material IDs
+  
+  // Tracking
+  status                  String   @default("new") // 'new' | 'contacted' | 'qualified' | 'converted' | 'lost'
+  source                  String   @default("questionnaire") // 'questionnaire' | 'chat' | 'manual'
+  notes                   String?
+  
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+  
+  chatMessages            ChatMessage[]
+}
+
+model ChatMessage {
+  id                      String   @id @default(cuid())
+  leadId                  String?
+  sessionId               String   // To track anonymous sessions
+  
+  role                    String   // 'user' | 'assistant' | 'system'
+  content                 String   // message content
+  
+  // Metadata
+  intent                  String?  // What the user was asking about
+  materialsMentioned      String   @default("[]") // JSON array of material IDs discussed
+  
+  createdAt               DateTime @default(now())
+  
+  lead                    Lead?    @relation(fields: [leadId], references: [id], onDelete: Cascade)
+}
+
+model AdminUser {
+  id                      String   @id @default(cuid())
+  email                   String   @unique
+  name                    String?
+  password                String   // hashed
+  role                    String   @default("admin") // 'admin' | 'viewer'
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+}
